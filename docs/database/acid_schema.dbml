@@ -1,0 +1,144 @@
+Project acid_platform {
+  database_type: 'SQL Server'
+  Note: 'ACID Week 1 ERD (W1-BE-04). Entities as listed in the Backend Guide, aligned with contracts/v1 (Event, Detection, Incident, Mapping, Enrichment). All timestamps UTC. Array fields from the contracts are stored as JSON text (nvarchar(max)).'
+}
+
+Table sensors {
+  sensor_id varchar(64) [pk, note: 'zeek-01 | suricata-01']
+  sensor_type varchar(16) [not null, note: 'zeek | suricata']
+  name varchar(128)
+}
+
+Table ingest_runs {
+  ingest_run_id uniqueidentifier [pk]
+  scenario varchar(64) [note: 'dataset name used in raw_ref, e.g. scan_01']
+  status varchar(16) [not null, note: 'running | completed | failed']
+  started_at datetime2 [not null]
+  finished_at datetime2
+}
+
+Table dataset_records {
+  record_id bigint [pk, increment]
+  ingest_run_id uniqueidentifier [not null, ref: > ingest_runs.ingest_run_id]
+  raw_ref varchar(512) [not null, note: 'zeek://scan_01/conn.log#line-101']
+  status varchar(16) [not null, note: 'accepted | rejected | duplicate']
+  rejection_reason nvarchar(1024) [note: 'schema validation error when status = rejected']
+  event_id varchar(64) [ref: > network_events.event_id, note: 'set when accepted or duplicate']
+}
+
+Table network_events {
+  event_id varchar(64) [pk, note: 'evt_ + 32 hex; deterministic idempotency key (BE-04)']
+  event_version varchar(8) [not null, note: '1.0']
+  occurred_at datetime2 [not null, note: 'JSON field: timestamp (renamed: timestamp is a SQL Server type name)']
+  event_type varchar(32) [not null, note: 'network_connection | authentication_attempt']
+  source_ip varchar(45) [not null]
+  source_port int [note: 'null for icmp']
+  destination_ip varchar(45) [not null]
+  destination_port int [note: 'required for tcp/udp, null for icmp']
+  protocol varchar(8) [not null, note: 'tcp | udp | icmp']
+  icmp_type tinyint [note: 'icmp only']
+  icmp_code tinyint [note: 'icmp only']
+  service varchar(32) [note: 'e.g. ssh']
+  sensor_id varchar(64) [not null, ref: > sensors.sensor_id, note: 'JSON field sensor comes from sensors.sensor_type']
+  duration float [note: 'seconds, >= 0; null when not reported']
+  source_packets bigint
+  destination_packets bigint
+  source_bytes bigint
+  destination_bytes bigint
+  outcome varchar(16) [note: 'authentication_attempt only: success | failure']
+  username varchar(64) [note: 'lab account only; no passwords stored']
+  raw_ref varchar(512) [not null]
+  pcap_reference varchar(512) [note: 'path only; PCAP stays in file storage']
+  ingest_run_id uniqueidentifier [ref: > ingest_runs.ingest_run_id]
+  created_at datetime2 [not null]
+}
+
+Table detections {
+  detection_id varchar(64) [pk, note: 'det_ + 32 hex; deterministic']
+  detection_version varchar(8) [not null, note: '1.0']
+  incident_id varchar(64) [ref: > incidents.incident_id, note: 'set after correlation']
+  detection_type varchar(32) [not null, note: 'port_scan | ssh_bruteforce']
+  detected_at datetime2 [not null]
+  source_ip varchar(45) [not null]
+  destination_ips nvarchar(max) [not null, note: 'JSON array of IPv4, at least one']
+  destination_ports nvarchar(max) [not null, note: 'JSON array of ports, at least one']
+  window_start datetime2 [not null]
+  window_end datetime2 [not null]
+  metric varchar(32) [not null, note: 'unique_destination_ports | failed_auth_attempts']
+  observed_value int [not null]
+  threshold int [not null]
+  severity varchar(16) [not null, note: 'low | medium | high | critical']
+  explanation nvarchar(1000) [not null]
+  detector_version varchar(32) [not null, note: 'e.g. port_scan-0.1']
+  created_at datetime2 [not null]
+}
+
+Table evidence {
+  evidence_id bigint [pk, increment]
+  detection_id varchar(64) [not null, ref: > detections.detection_id]
+  event_id varchar(64) [not null, ref: > network_events.event_id]
+
+  indexes {
+    (detection_id, event_id) [unique]
+  }
+}
+
+Table incidents {
+  incident_id varchar(64) [pk, note: 'inc_ + 32 hex from the first detection_id; replay creates the same id']
+  incident_version varchar(8) [not null, note: '1.0']
+  title nvarchar(200) [not null]
+  source_ip varchar(45) [not null]
+  target_ips nvarchar(max) [not null, note: 'JSON array of IPv4']
+  first_seen datetime2 [not null]
+  last_seen datetime2 [not null]
+  severity varchar(16) [not null, note: 'low | medium | high | critical']
+  status varchar(24) [not null, note: 'new | investigating | resolved | false_positive']
+  explanation nvarchar(2000) [not null, note: 'why text']
+  created_at datetime2 [not null]
+  updated_at datetime2 [not null]
+}
+
+Table incident_timeline {
+  timeline_id bigint [pk, increment]
+  incident_id varchar(64) [not null, ref: > incidents.incident_id]
+  occurred_at datetime2 [not null, note: 'JSON field: timestamp']
+  entry_type varchar(24) [not null, note: 'event | detection | mapping | enrichment | status_change']
+  ref_id varchar(64)
+  description nvarchar(500) [not null]
+}
+
+Table attack_mappings {
+  mapping_id bigint [pk, increment]
+  detection_id varchar(64) [not null, ref: > detections.detection_id, note: 'Mapping v1 is per detection']
+  incident_id varchar(64) [not null, ref: > incidents.incident_id]
+  technique_id varchar(16) [not null, note: 'T1046 | T1110 | T1110.001 (sub-technique stored here)']
+  technique_name varchar(128) [not null]
+  tactic_id varchar(16) [not null, note: 'TA0006 | TA0007']
+  tactic_name varchar(64) [not null]
+  confidence varchar(16) [not null, note: 'low | medium | high']
+  reason nvarchar(1000) [not null]
+  evidence_event_ids nvarchar(max) [not null, note: 'JSON array, at least one']
+  attack_version varchar(16) [not null, note: 'pinned ATT&CK version, e.g. v18']
+  mapped_by varchar(16) [not null, note: 'rule | analyst']
+  validation_status varchar(32) [not null, note: 'pending_analyst_validation | approved | rejected']
+  created_at datetime2 [not null]
+
+  indexes {
+    (detection_id, technique_id) [unique]
+  }
+}
+
+Table cti_enrichments {
+  enrichment_id varchar(64) [pk, note: 'enr_ + 32 hex, generated by the Backend']
+  incident_id varchar(64) [not null, ref: > incidents.incident_id]
+  indicator varchar(45) [not null, note: 'IPv4']
+  status varchar(16) [not null, note: 'pending | hit | no_hit | offline | stale']
+  is_match bit [note: 'JSON field: match. Null when unknown (provider error)']
+  source varchar(64) [note: 'provider, e.g. offline-fixture']
+  tags nvarchar(max) [not null, note: 'JSON array, may be empty']
+  confidence float [note: '0 to 1; null when unknown']
+  fetched_at datetime2
+  stale bit [not null]
+  error nvarchar(500)
+  created_at datetime2 [not null]
+}
