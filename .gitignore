@@ -1,3 +1,17 @@
 __pycache__/
 *.py[cod]
 *.pyc
+=======
+
+# --- .NET (backend) ---
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+# --- Python ---
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+>>>>>>> origin/main
