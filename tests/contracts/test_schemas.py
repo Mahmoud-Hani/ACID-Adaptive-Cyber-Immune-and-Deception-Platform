@@ -24,8 +24,11 @@ def validate_payload(schema_name, payload):
     validator.validate(payload)
 
 
+EVT_ID = "evt_1234567890abcdef1234567890abcdef"
+DET_ID = "det_1234567890abcdef1234567890abcdef"
+
 VALID_EVENT = {
-    "event_id": "evt_1234567890abcdef1234567890abcdef",
+    "event_id": EVT_ID,
     "timestamp": "2026-11-24T10:30:00Z",
     "event_type": "network_connection",
     "source": "zeek",
@@ -37,17 +40,46 @@ VALID_EVENT = {
     "raw_data": {},
 }
 
+# مطابق لـ contracts/v1/detection.schema.json (additionalProperties: false)
 VALID_DETECTION = {
-    "detection_id": "det_1234567890abcdef1234567890abcdef",
+    "detection_id": DET_ID,
+    "detection_version": "1.0",
     "detection_type": "ssh_bruteforce",
-    "severity": "high",
-    "timestamp": "2026-11-24T10:35:00Z",
+    "detected_at": "2026-11-24T10:35:00Z",
+    "source_ip": "10.10.10.20",
+    "destination_ips": ["10.10.10.30"],
+    "destination_ports": [22],
+    "window_start": "2026-11-24T10:34:00Z",
+    "window_end": "2026-11-24T10:35:00Z",
     "metric": "failed_auth_attempts",
     "observed_value": 15,
     "threshold": 10,
+    "severity": "high",
     "explanation": "Multiple failed SSH authentication attempts",
     "detector_version": "ssh_bruteforce-0.1",
-    "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"]
+    "evidence_event_ids": [EVT_ID],
+}
+
+SSH_TECHNIQUE = {
+    "technique_id": "T1110.001",
+    "technique_name": "Password Guessing",
+    "tactic_id": "TA0006",
+    "tactic_name": "Credential Access",
+    "confidence": "high",
+    "reason": "Evidence of repeated failed logins.",
+    "evidence_event_ids": [EVT_ID],
+    "validation_status": "pending_analyst_validation",
+}
+
+SCAN_TECHNIQUE = {
+    "technique_id": "T1046",
+    "technique_name": "Network Service Discovery",
+    "tactic_id": "TA0007",
+    "tactic_name": "Discovery",
+    "confidence": "high",
+    "reason": "Network scan detected.",
+    "evidence_event_ids": [EVT_ID],
+    "validation_status": "approved",
 }
 
 VALID_INCIDENT = {
@@ -64,34 +96,23 @@ VALID_INCIDENT = {
     "last_seen": "2026-11-24T10:36:00Z",
     "created_at": "2026-11-24T10:37:00Z",
     "updated_at": "2026-11-24T10:37:00Z",
-    "detection_ids": ["det_1234567890abcdef1234567890abcdef"],
+    "detection_ids": [DET_ID],
     "evidence": [
         {
-            "event_id": "evt_1234567890abcdef1234567890abcdef",
+            "event_id": EVT_ID,
             "raw_ref": "zeek://ssh.log#line-101",
-            "pcap_reference": "scan_02.pcap"
+            "pcap_reference": "scan_02.pcap",
         }
     ],
     "timeline": [
         {
             "timestamp": "2026-11-24T10:35:00Z",
             "entry_type": "detection",
-            "ref_id": "det_1234567890abcdef1234567890abcdef",
-            "description": "SSH brute force detection triggered."
+            "ref_id": DET_ID,
+            "description": "SSH brute force detection triggered.",
         }
     ],
-    "techniques": [
-        {
-            "technique_id": "T1110.001",
-            "technique_name": "Password Guessing",
-            "tactic_id": "TA0006",
-            "tactic_name": "Credential Access",
-            "confidence": "high",
-            "reason": "Evidence of repeated failed logins.",
-            "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"],
-            "validation_status": "pending_analyst_validation"
-        }
-    ],
+    "techniques": [SSH_TECHNIQUE],
     "attack_version": "v15.1",
     "cti": {
         "status": "hit",
@@ -99,12 +120,16 @@ VALID_INCIDENT = {
         "source": "offline-fixture",
         "tags": ["scanner", "suspicious"],
         "confidence": 0.85,
-        "fetched_at": "2026-11-24T10:35:00Z"
-    }
+        "fetched_at": "2026-11-24T10:35:00Z",
+    },
 }
+
+
+# ---------- Event ----------
 
 def test_valid_event():
     validate_payload("event", VALID_EVENT)
+
 
 def test_event_missing_required_field():
     payload = VALID_EVENT.copy()
@@ -112,8 +137,18 @@ def test_event_missing_required_field():
     with pytest.raises(ValidationError):
         validate_payload("event", payload)
 
+
+def test_ssh_auth_event_type():
+    payload = VALID_EVENT.copy()
+    payload["event_type"] = "ssh_auth"
+    validate_payload("event", payload)
+
+
+# ---------- Detection ----------
+
 def test_valid_detection():
     validate_payload("detection", VALID_DETECTION)
+
 
 def test_detection_missing_required_field():
     payload = VALID_DETECTION.copy()
@@ -121,13 +156,41 @@ def test_detection_missing_required_field():
     with pytest.raises(ValidationError):
         validate_payload("detection", payload)
 
+
 def test_ssh_bruteforce_detection_type():
     payload = VALID_DETECTION.copy()
     payload["detection_type"] = "ssh_bruteforce"
+    payload["metric"] = "failed_auth_attempts"
     validate_payload("detection", payload)
+
+
+def test_port_scan_detection_type():
+    payload = VALID_DETECTION.copy()
+    payload["detection_type"] = "port_scan"
+    payload["metric"] = "unique_destination_ports"
+    payload["destination_ports"] = [21, 22, 80, 443]
+    validate_payload("detection", payload)
+
+
+def test_detection_type_metric_mismatch_rejected():
+    payload = VALID_DETECTION.copy()
+    payload["detection_type"] = "port_scan"  # metric فاضل failed_auth_attempts
+    with pytest.raises(ValidationError):
+        validate_payload("detection", payload)
+
+
+def test_unknown_detection_type_rejected():
+    payload = VALID_DETECTION.copy()
+    payload["detection_type"] = "fake_attack"
+    with pytest.raises(ValidationError):
+        validate_payload("detection", payload)
+
+
+# ---------- Incident ----------
 
 def test_valid_incident():
     validate_payload("incident", VALID_INCIDENT)
+
 
 def test_incident_missing_required_field():
     payload = VALID_INCIDENT.copy()
@@ -135,35 +198,32 @@ def test_incident_missing_required_field():
     with pytest.raises(ValidationError):
         validate_payload("incident", payload)
 
+
 def test_valid_mitre_technique():
     payload = VALID_INCIDENT.copy()
-    payload["techniques"] = [
-        {
-            "technique_id": "T1046",
-            "technique_name": "Network Service Discovery",
-            "tactic_id": "TA0007",
-            "tactic_name": "Discovery",
-            "confidence": "high",
-            "reason": "Network scan detected.",
-            "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"],
-            "validation_status": "approved"
-        }
-    ]
+    payload["techniques"] = [SCAN_TECHNIQUE]
     validate_payload("incident", payload)
 
-def test_invalid_mitre_technique():
+
+def test_ssh_technique_t1110_001_valid():
     payload = VALID_INCIDENT.copy()
-    payload["techniques"] = [
-        {
-            "technique_id": "T9999",
-            "technique_name": "Fake",
-            "tactic_id": "TA0006",
-            "tactic_name": "Credential Access",
-            "confidence": "high",
-            "reason": "Fake.",
-            "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"],
-            "validation_status": "approved"
-        }
-    ]
+    payload["techniques"] = [SSH_TECHNIQUE]
+    validate_payload("incident", payload)
+
+
+def test_invalid_mitre_technique():
+    fake = SSH_TECHNIQUE.copy()
+    fake["technique_id"] = "T9999"
+    fake["technique_name"] = "Fake"
+    fake["validation_status"] = "approved"
+    payload = VALID_INCIDENT.copy()
+    payload["techniques"] = [fake]
     with pytest.raises(ValidationError):
         validate_payload("incident", payload)
+
+
+def test_multiple_techniques_valid():
+    payload = VALID_INCIDENT.copy()
+    payload["detection_types"] = ["port_scan", "ssh_bruteforce"]
+    payload["techniques"] = [SCAN_TECHNIQUE, SSH_TECHNIQUE]
+    validate_payload("incident", payload)
