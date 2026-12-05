@@ -151,14 +151,7 @@ Missing values are stored as `null`, never `0`, because `0` would falsely imply 
 
 ---
 
-## 5. Confidence, Severity and Why
-
-### Severity vs. confidence
-
-|              | Meaning                                            | Determined by        |
-|---           |---                                                 |---                   |
-| `confidence` | How strongly the evidence supports the explanation | Strength of evidence |
-| `severity`   | Potential impact if the activity is real           | Type of activity     |
+## 5. Severity and Explanation
 
 ### Severity
 
@@ -168,49 +161,19 @@ severity: medium
 
 Fixed in Term 1. A port scan is reconnaissance, not compromise. Any dynamic risk scoring belongs to the Backend and is out of scope here.
 
-### Confidence
+### Explanation
 
-| Condition                                                         | `confidence` |
-|---                                                                |---           |
-| Threshold reached, and `failed_state_ratio` is `null` or `< 0.50` | `0.60`       |
-| Threshold reached, and `failed_state_ratio >= 0.50`               | `0.80`       |
-| Threshold reached, and `failed_state_ratio >= 0.80`               | `0.90`       |
-
-```yaml
-confidence_rules:
-  base: 0.60
-  failed_ratio_medium: 0.50
-  confidence_medium: 0.80
-  failed_ratio_high: 0.80
-  confidence_high: 0.90
-```
-
-**Limitations:**
-
-- These are **initial design values**, not measured probabilities. `0.90` does not mean a calibrated 90% likelihood. Treat `confidence` as a relative score. Values will be reviewed against real `scan_01` data.
-- The example Detection in the Blue Team Role Guide uses `0.92`; that is illustrative and is not required to match.
-- CTI results must **not** change `confidence`. Per `docs/cti-limitations.md`, CTI is context, not proof.
-
-### `why` text
-
-The explanation is generated from the actual measured values and must describe only what the telemetry proves.
+The Detection v1 field is named `explanation` (not `why`). It is generated from measured values and must describe only what the telemetry proves.
 
 Template:
 
 ```
-Source {source_ip} contacted {distinct_ports} distinct destination ports
-on {destination_ip} within {window_seconds} seconds
-(threshold: {threshold}). {failed_state_count} of {total_connections}
-connections ended in S0 or REJ.
+Source {source_ip} contacted {observed_value} distinct destination ports
+across {destination_ips} within the configured time window
+(threshold: {threshold}).
 ```
 
-If state is unavailable, the last sentence becomes:
-
-```
-Connection state was not available in the source telemetry.
-```
-
-The text must not name a tool (for example "Nmap") or claim an "attack", because the logs show behavior, not the tool or intent.
+Do not mention connection states, a scanning tool (for example "Nmap"), or attacker intent. Event v1 does not provide connection-state evidence, and the logs show behavior rather than the tool or intent.
 
 ---
 
@@ -228,64 +191,74 @@ Detection
 
 ### Evidence rules
 
-1. Evidence is the set of `network_connection` Events for the same (source, target) pair inside the window that triggered the Detection.
-2. Each `event_id` appears at most once (`deduplicate_evidence: true`).
-3. Only `event_id` values of Events that actually exist may be listed. A Detection with no resolvable evidence is rejected (`evidence_required: true`).
-4. If the number of Events exceeds `max_evidence_events`, keep:
-   - the first and last Event in the window,
-   - at least one Event per distinct `destination_port`,
-   - and set `evidence_truncated: true`.
-   The remaining Events are still counted in `total_connection_count`.
+1. Evidence is the set of `network_connection` Events for the same source IP and destination IP inside the window that triggered the Detection.
+2. Each `event_id` appears at most once.
+3. Only IDs of Events that actually exist may be listed. A Detection with no resolvable evidence is rejected.
+4. Include the event IDs supporting the observed distinct destination ports. The Detection v1 contract does not define `evidence_truncated`; do not emit that field.
 
-```yaml
-max_evidence_events: 100
+### Detection ID
+
+The ID is deterministic and must follow the Detection v1 contract:
+
+```python
+raw_id = f"{detection_type}|{source_ip}|{window_start}|{window_end}"
+detection_id = "det_" + hashlib.sha256(
+    raw_id.encode("utf-8")
+).hexdigest()[:32]
 ```
 
-The value 100 is an initial design choice, not from a source. If the Backend defines a maximum array size, the Backend limit takes precedence.
+The values and their formatting/order must be stable so replaying the same detection window produces the same ID.
 
-### Detection JSON (proposed)
+### Detection JSON (Detection v1)
 
 ```json
 {
-  "detection_id": "det_scan_0001",
+  "detection_id": "det_a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "detection_version": "1.0",
   "detection_type": "port_scan",
-  "severity": "medium",
-  "confidence": 0.90,
+  "detected_at": "2026-11-20T12:00:46Z",
   "source_ip": "10.10.10.20",
-  "destination_ip": "10.10.10.30",
+  "destination_ips": ["10.10.10.30"],
+  "destination_ports": [21, 22, 23, 80, 443],
   "window_start": "2026-11-20T12:00:01Z",
   "window_end": "2026-11-20T12:00:45Z",
-  "metrics": {
-    "distinct_destination_ports": 28,
-    "total_connection_count": 30,
-    "failed_state_count": 25,
-    "failed_state_ratio": 0.83
-  },
-  "why": "Source 10.10.10.20 contacted 28 distinct destination ports on 10.10.10.30 within 44 seconds (threshold: 20). 25 of 30 connections ended in S0 or REJ.",
-  "evidence_event_ids": ["evt_0001", "evt_0002", "evt_0003"],
-  "evidence_truncated": false
+  "metric": "unique_destination_ports",
+  "observed_value": 28,
+  "threshold": 20,
+  "severity": "medium",
+  "explanation": "Source 10.10.10.20 contacted 28 distinct destination ports across 10.10.10.30 within the configured time window (threshold: 20).",
+  "detector_version": "port_scan-0.1",
+  "evidence_event_ids": [
+    "evt_a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  ]
 }
 ```
 
-All numeric values above are **illustrative**, not measurements. They will be replaced by real `scan_01` results.
+All numeric values and timestamps above are illustrative, not measurements. Evidence IDs must be real Event v1 IDs from the triggering window. The example ID values are placeholders and must be replaced by generated IDs in actual output.
 
-### Which fields are new
+### Detection v1 field mapping
 
-| Field                                                       | Source                                      |
-|---                                                          |---                                          |
-| `detection_id`, `detection_type`, `severity`, `confidence`  | Blue Team Role Guide example                |
-| `source_ip`, `destination_ip`, `window_start`, `window_end` | Blue Team Role Guide example                |
-| `why`, `evidence_event_ids`                                 | Blue Team Role Guide example                |
-| `distinct_ports` -> `metrics.distinct_destination_ports`    | Renamed and moved into `metrics`            |
-| `metrics` (object), `evidence_truncated`                    | **New proposals, require Backend approval** |
+| Detection v1 field | Port Scan value |
+|---|---|
+| `detection_id` | `det_` + first 32 hex characters of SHA-256 over `detection_type|source_ip|window_start|window_end` |
+| `detection_version` | `1.0` |
+| `detection_type` | `port_scan` |
+| `detected_at` | UTC time when the Detection is raised |
+| `source_ip` | Source IPv4 address |
+| `destination_ips` | Unique target IPv4 addresses |
+| `destination_ports` | Unique contacted destination ports |
+| `window_start`, `window_end` | UTC bounds of the triggering window |
+| `metric` | `unique_destination_ports` |
+| `observed_value` | Number of distinct destination ports |
+| `threshold` | Configured distinct-port threshold |
+| `severity` | `medium` for this Term 1 design |
+| `explanation` | Human-readable explanation based on measured values only |
+| `detector_version` | `port_scan-0.1` |
+| `evidence_event_ids` | Unique Event v1 IDs supporting the Detection |
 
-Detection fields must not be changed silently. `metrics` and `evidence_truncated` are proposals to the Backend, not final contract fields.
+The object must contain every required field and no additional properties, matching `contracts/v1/detection.schema.json`. Do not include `destination_ip`, `metrics`, `why`, `confidence`, or `evidence_truncated`.
 
-### Constraints
-
-- `detection_type` is `port_scan` now. Following the SSH notice, the contract enum becomes `["port_scan", "ssh_bruteforce"]`.
-- The Detection must **not** contain an ATT&CK technique. Technique mapping is done later from evidence.
-- The Detection must **not** contain CTI data.
+The Detection must **not** contain an ATT&CK technique. Technique mapping is done later from evidence. The Detection must **not** contain CTI data.
 
 ---
 
@@ -313,12 +286,11 @@ All tests are **planned**. None has been executed yet because no `scan_01` fixtu
 | T6  | Duplicate `event_id` | No duplicate evidence| `deduplicate_evidence`                |
 | T7  | Missing `source_ip` | Validation failure    | Required field                        |
 | T8  | Continuous scan longer than one window      | Exactly one Detection                 | De-duplication (section 2) |
-| T9  | `connection_state` is `null` for all Events | Detection raised, `confidence = 0.60` | State is supporting evidence |
 | T10 | Only `authentication_attempt` Events        | No Port Scan Detection                | `network_connection` filter |
 | T11 | 100 connections to a single port            | No Detection                          | Distinct count, not volume |
 | T12 | Exactly 20 distinct ports                   | Detection raised                      | Inclusive threshold (`>=`) |
 
-T1 to T10 are derived from the Port Scan test table in the Blue Team Role Guide plus cases that cover the decisions made here (T8 to T12).
+T1 to T8 and T10 to T12 are planned tests derived from the Port Scan test table in the Blue Team Role Guide plus cases that cover the decisions made here.
 
 ### Proposed fixtures
 
@@ -350,17 +322,7 @@ port_scan:
   window_type: sliding
   time_window_seconds: 60
   distinct_port_threshold: 20
-  failed_connection_states:
-    - S0
-    - REJ
-  state_is_required: false
   severity: medium
-  confidence_rules:
-    base: 0.60
-    failed_ratio_medium: 0.50
-    confidence_medium: 0.80
-    failed_ratio_high: 0.80
-    confidence_high: 0.90
   evidence_required: true
   max_evidence_events: 100
   deduplicate_evidence: true
@@ -369,7 +331,7 @@ port_scan:
 ### Limitations
 
 - The design is not validated against real data. The threshold, window and confidence values are initial and configurable.
-- `confidence` is a relative score, not a calibrated probability.
+- Connection-state evidence and confidence scoring are not part of Detection v1 because Event v1 does not provide connection state.
 - The detector describes behavior only. It does not identify the scanning tool or the intent.
 - A slow scan spread over a period longer than `time_window_seconds` may stay below the threshold and not be detected.
 - Horizontal scans are not covered in Term 1.
@@ -380,10 +342,9 @@ port_scan:
 | # | Question | Owner |
 |---|---|---|
 | 1 | What is the exact `nmap` command in `scan_01` and how many ports does it try? | Red 1 |
-| 2 | Does the Backend approve `metrics` and `evidence_truncated` in Detection v1, and is there a maximum array size for evidence? | Backend |
 
 
 ### Handoff
 
 - **Backend:** review section 6 (Detection shape) and open questions 2, 4 and 7.
-- **Red 2:** review the Detection fields shown on the Dashboard (`why`, `severity`, `confidence`, `metrics`, `evidence_event_ids`).
+- **Red 2:** review the Detection fields shown on the Dashboard (`explanation`, `severity`, `metric`, `observed_value`, `threshold`, `destination_ips`, `destination_ports`, `evidence_event_ids`).
