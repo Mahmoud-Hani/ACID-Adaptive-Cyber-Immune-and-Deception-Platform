@@ -27,17 +27,41 @@ def validate_payload(schema_name, payload):
 EVT_ID = "evt_1234567890abcdef1234567890abcdef"
 DET_ID = "det_1234567890abcdef1234567890abcdef"
 
+# مطابق لـ contracts/v1/event.schema.json (كل الحقول required و additionalProperties: false)
 VALID_EVENT = {
     "event_id": EVT_ID,
+    "event_version": "1.0",
     "timestamp": "2026-11-24T10:30:00Z",
     "event_type": "network_connection",
-    "source": "zeek",
-    "src_ip": "10.10.10.20",
-    "dst_ip": "10.10.10.30",
-    "src_port": 52344,
-    "dst_port": 22,
+    "source_ip": "10.10.10.20",
+    "source_port": 52344,
+    "destination_ip": "10.10.10.30",
+    "destination_port": 22,
     "protocol": "tcp",
-    "raw_data": {},
+    "icmp_type": None,
+    "icmp_code": None,
+    "service": None,
+    "sensor": "zeek",
+    "sensor_id": "zeek-01",
+    "duration": 0.5,
+    "source_packets": 4,
+    "destination_packets": 3,
+    "source_bytes": 240,
+    "destination_bytes": 180,
+    "outcome": None,
+    "username": None,
+    "raw_ref": "zeek://scan_02/conn.log#line-101",
+    "pcap_reference": "scan_02.pcap",
+}
+
+# حدث محاولة دخول SSH (هجوم Hydra)
+VALID_SSH_AUTH_EVENT = {
+    **VALID_EVENT,
+    "event_type": "authentication_attempt",
+    "service": "ssh",
+    "outcome": "failure",
+    "username": "root",
+    "raw_ref": "zeek://scan_02/ssh.log#line-101",
 }
 
 # مطابق لـ contracts/v1/detection.schema.json (additionalProperties: false)
@@ -100,7 +124,7 @@ VALID_INCIDENT = {
     "evidence": [
         {
             "event_id": EVT_ID,
-            "raw_ref": "zeek://ssh.log#line-101",
+            "raw_ref": "zeek://scan_02/ssh.log#line-101",
             "pcap_reference": "scan_02.pcap",
         }
     ],
@@ -138,10 +162,29 @@ def test_event_missing_required_field():
         validate_payload("event", payload)
 
 
-def test_ssh_auth_event_type():
+def test_ssh_auth_event_valid():
+    validate_payload("event", VALID_SSH_AUTH_EVENT)
+
+
+def test_ssh_auth_event_requires_outcome():
+    payload = VALID_SSH_AUTH_EVENT.copy()
+    payload["outcome"] = None
+    with pytest.raises(ValidationError):
+        validate_payload("event", payload)
+
+
+def test_old_ssh_auth_event_type_rejected():
     payload = VALID_EVENT.copy()
     payload["event_type"] = "ssh_auth"
-    validate_payload("event", payload)
+    with pytest.raises(ValidationError):
+        validate_payload("event", payload)
+
+
+def test_event_extra_field_rejected():
+    payload = VALID_EVENT.copy()
+    payload["raw_data"] = {}
+    with pytest.raises(ValidationError):
+        validate_payload("event", payload)
 
 
 # ---------- Detection ----------
