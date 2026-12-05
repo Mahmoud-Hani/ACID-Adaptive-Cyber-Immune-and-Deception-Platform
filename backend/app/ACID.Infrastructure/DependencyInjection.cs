@@ -13,6 +13,7 @@ public static class DependencyInjection
 
         // Mock storage. In T7 this line becomes: services.AddScoped<IEventStorage, DatabaseEventStorage>();
         services.AddSingleton<IEventStorage, InMemoryEventStorage>();
+        services.AddSingleton<IDetectionStorage, InMemoryDetectionStorage>();
 
         return services;
     }
