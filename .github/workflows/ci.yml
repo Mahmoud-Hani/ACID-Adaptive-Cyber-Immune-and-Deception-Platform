@@ -29,6 +29,24 @@ jobs:
     - name: List contract files (debug)
       run: ls -R contracts/v1
 
+    - name: Show schema errors (debug)
+      if: always()
+      run: |
+        export PYTHONPATH=$PWD
+        python - <<'EOF'
+        import json
+        from pathlib import Path
+        from jsonschema import Draft202012Validator
+        from tests.contracts.test_schemas import VALID_EVENT, VALID_DETECTION, VALID_INCIDENT
+
+        for name, payload in [("event", VALID_EVENT), ("detection", VALID_DETECTION), ("incident", VALID_INCIDENT)]:
+            schema = json.loads(Path(f"contracts/v1/{name}.schema.json").read_text(encoding="utf-8"))
+            errs = list(Draft202012Validator(schema).iter_errors(payload))
+            print("==", name, "OK" if not errs else f"FAIL ({len(errs)})")
+            for e in errs:
+                print("  -", list(e.path), e.message[:150])
+        EOF
+
     - name: Run Contract Tests
       run: |
-        pytest tests/contracts -v --tb=long -ra
+        pytest tests/contracts -v --tb=short -ra
