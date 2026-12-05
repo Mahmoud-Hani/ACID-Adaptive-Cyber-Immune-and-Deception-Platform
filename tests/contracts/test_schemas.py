@@ -72,6 +72,7 @@ VALID_INCIDENT = {
     "techniques": ["T1110.001"], # FIXED: Added techniques to Incident
     # Added enrichment field to match the Backend Incident schema
     "enrichment": {
+        "match": True,  # Added required boolean field
         "source": "offline-fixture",
         "tags": ["scanner", "suspicious"],
         "confidence": 0.85,
