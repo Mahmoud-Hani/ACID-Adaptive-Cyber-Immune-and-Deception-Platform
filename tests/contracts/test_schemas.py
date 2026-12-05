@@ -7,7 +7,6 @@ from jsonschema.exceptions import ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# FIXED: Pointing to the actual source of truth
 SCHEMA_DIR = ROOT / "contracts" / "v1"
 
 FORMAT_CHECKER = FormatChecker()
@@ -25,10 +24,6 @@ def validate_payload(schema_name, payload):
     validator.validate(payload)
 
 
-# -------------------------
-# Valid test payloads
-# -------------------------
-
 VALID_EVENT = {
     "event_id": "evt_1234567890abcdef1234567890abcdef",
     "timestamp": "2026-11-24T10:30:00Z",
@@ -42,17 +37,16 @@ VALID_EVENT = {
     "raw_data": {},
 }
 
-# FIXED: Added rule_version, metric, and evidence_event_ids. Removed techniques (moved to Incident).
 VALID_DETECTION = {
     "detection_id": "det_1234567890abcdef1234567890abcdef",
-    "event_id": "evt_1234567890abcdef1234567890abcdef",
     "detection_type": "ssh_bruteforce",
     "severity": "high",
-    "confidence": 0.95,
-    "description": "Multiple failed SSH authentication attempts",
     "timestamp": "2026-11-24T10:35:00Z",
-    "rule_version": "ssh_bruteforce-0.1",
     "metric": "failed_auth_attempts",
+    "observed_value": 15,
+    "threshold": 10,
+    "explanation": "Multiple failed SSH authentication attempts",
+    "detector_version": "ssh_bruteforce-0.1",
     "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"]
 }
 
@@ -109,11 +103,6 @@ VALID_INCIDENT = {
     }
 }
 
-
-# -------------------------
-# Tests
-# -------------------------
-
 def test_valid_event():
     validate_payload("event", VALID_EVENT)
 
@@ -166,7 +155,7 @@ def test_invalid_mitre_technique():
     payload = VALID_INCIDENT.copy()
     payload["techniques"] = [
         {
-            "technique_id": "T9999", # Invalid ID
+            "technique_id": "T9999",
             "technique_name": "Fake",
             "tactic_id": "TA0006",
             "tactic_name": "Credential Access",
