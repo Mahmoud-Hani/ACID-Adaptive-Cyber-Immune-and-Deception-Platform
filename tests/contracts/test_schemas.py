@@ -70,6 +70,13 @@ VALID_INCIDENT = {
     "updated_at": "2026-11-24T10:35:00Z",
     "description": "Repeated SSH authentication failures",
     "techniques": ["T1110.001"], # FIXED: Added techniques to Incident
+    # Added enrichment field to match the Backend Incident schema
+    "enrichment": {
+        "source": "offline-fixture",
+        "tags": ["scanner", "suspicious"],
+        "confidence": 0.85,
+        "fetched_at": "2026-11-24T10:35:00Z"
+    }
 }
 
 
