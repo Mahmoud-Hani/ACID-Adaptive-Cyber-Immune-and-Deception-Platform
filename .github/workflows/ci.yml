@@ -3,50 +3,41 @@ name: ACID Contract Tests
 on:
   push:
     branches: [ main ]
+    paths:
+      - "contracts/**"
+      - "tests/**"
+      - "ai/**"
+      - "requirements-test.txt"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [ main ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
+    paths:
+      - "contracts/**"
+      - "tests/**"
+      - "ai/**"
+      - "requirements-test.txt"
+      - ".github/workflows/ci.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-contracts:
     runs-on: ubuntu-latest
-
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
+    - uses: actions/setup-python@v5
       with:
         python-version: '3.11'
         cache: pip
         cache-dependency-path: requirements-test.txt
 
-    - name: Install dependencies
-      run: |
+    - run: |
         python -m pip install --upgrade pip
         pip install -r requirements-test.txt
 
-    - name: List contract files (debug)
-      run: ls -R contracts/v1
-
-    - name: Show schema errors (debug)
-      if: always()
-      run: |
-        export PYTHONPATH=$PWD
-        python - <<'EOF'
-        import json
-        from pathlib import Path
-        from jsonschema import Draft202012Validator
-        from tests.contracts.test_schemas import VALID_EVENT, VALID_DETECTION, VALID_INCIDENT
-
-        for name, payload in [("event", VALID_EVENT), ("detection", VALID_DETECTION), ("incident", VALID_INCIDENT)]:
-            schema = json.loads(Path(f"contracts/v1/{name}.schema.json").read_text(encoding="utf-8"))
-            errs = list(Draft202012Validator(schema).iter_errors(payload))
-            print("==", name, "OK" if not errs else f"FAIL ({len(errs)})")
-            for e in errs:
-                print("  -", list(e.path), e.message[:150])
-        EOF
-
-    - name: Run Contract Tests
-      run: |
-        pytest tests/contracts -v --tb=short -ra
+    - run: pytest tests/contracts -v --tb=short -ra
