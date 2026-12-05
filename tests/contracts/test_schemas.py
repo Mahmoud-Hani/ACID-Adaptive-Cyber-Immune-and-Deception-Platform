@@ -7,7 +7,8 @@ from jsonschema.exceptions import ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA_DIR = ROOT / "contracts" / "v1" / "schemas"
+# FIXED: Pointing to the actual source of truth (removed duplicate 'schemas' folder)
+SCHEMA_DIR = ROOT / "contracts" / "v1"
 
 FORMAT_CHECKER = FormatChecker()
 
@@ -38,9 +39,9 @@ VALID_EVENT = {
     "event_id": "evt-001",
     "timestamp": "2026-11-24T10:30:00Z",
     "event_type": "network_connection",
-    "source": "firewall",
-    "src_ip": "192.168.1.10",
-    "dst_ip": "192.168.1.20",
+    "source": "zeek",
+    "src_ip": "10.10.10.20",  # FIXED: Using Lab IPs
+    "dst_ip": "10.10.10.30",
     "src_port": 52344,
     "dst_port": 22,
     "protocol": "tcp",
@@ -55,7 +56,7 @@ VALID_DETECTION = {
     "confidence": 0.95,
     "description": "Multiple failed SSH authentication attempts",
     "timestamp": "2026-11-24T10:35:00Z",
-    "technique": "T1110.001",
+    # FIXED: Removed singular "technique", kept "techniques" as Array
     "techniques": ["T1110.001"],
 }
 
@@ -68,6 +69,7 @@ VALID_INCIDENT = {
     "created_at": "2026-11-24T10:35:00Z",
     "updated_at": "2026-11-24T10:35:00Z",
     "description": "Repeated SSH authentication failures",
+    "techniques": ["T1110.001"], # FIXED: Added techniques to Incident
 }
 
 
@@ -112,14 +114,14 @@ def test_ssh_bruteforce_detection_type():
 
 def test_valid_mitre_technique():
     payload = VALID_DETECTION.copy()
-    payload["technique"] = "T1110.001"
+    payload["techniques"] = ["T1110.001"]
 
     validate_payload("detection", payload)
 
 
 def test_invalid_mitre_technique():
     payload = VALID_DETECTION.copy()
-    payload["technique"] = "T9999"
+    payload["techniques"] = ["T9999"]
 
     with pytest.raises(ValidationError):
         validate_payload("detection", payload)
