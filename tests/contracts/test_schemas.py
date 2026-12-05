@@ -42,6 +42,7 @@ VALID_EVENT = {
     "raw_data": {},
 }
 
+# FIXED: Added rule_version, metric, and evidence_event_ids. Removed techniques (moved to Incident).
 VALID_DETECTION = {
     "detection_id": "det_1234567890abcdef1234567890abcdef",
     "event_id": "evt_1234567890abcdef1234567890abcdef",
@@ -50,10 +51,11 @@ VALID_DETECTION = {
     "confidence": 0.95,
     "description": "Multiple failed SSH authentication attempts",
     "timestamp": "2026-11-24T10:35:00Z",
-    "techniques": ["T1110.001"],
+    "rule_version": "ssh_bruteforce-0.1",
+    "metric": "failed_auth_attempts",
+    "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"]
 }
 
-# Updated VALID_INCIDENT to match the strict Backend Schema provided
 VALID_INCIDENT = {
     "incident_id": "inc_1234567890abcdef1234567890abcdef",
     "incident_version": "1.0",
@@ -135,27 +137,44 @@ def test_ssh_bruteforce_detection_type():
     payload["detection_type"] = "ssh_bruteforce"
     validate_payload("detection", payload)
 
-def test_valid_mitre_technique():
-    payload = VALID_DETECTION.copy()
-    payload["techniques"] = ["T1110.001"]
-    validate_payload("detection", payload)
-
-def test_invalid_mitre_technique():
-    payload = VALID_DETECTION.copy()
-    payload["techniques"] = ["T9999"]
-    with pytest.raises(ValidationError):
-        validate_payload("detection", payload)
-
-def test_multiple_mitre_techniques():
-    payload = VALID_DETECTION.copy()
-    payload["techniques"] = ["T1046", "T1110.001"]
-    validate_payload("detection", payload)
-
 def test_valid_incident():
     validate_payload("incident", VALID_INCIDENT)
 
 def test_incident_missing_required_field():
     payload = VALID_INCIDENT.copy()
     payload.pop("incident_id")
+    with pytest.raises(ValidationError):
+        validate_payload("incident", payload)
+
+def test_valid_mitre_technique():
+    payload = VALID_INCIDENT.copy()
+    payload["techniques"] = [
+        {
+            "technique_id": "T1046",
+            "technique_name": "Network Service Discovery",
+            "tactic_id": "TA0007",
+            "tactic_name": "Discovery",
+            "confidence": "high",
+            "reason": "Network scan detected.",
+            "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"],
+            "validation_status": "approved"
+        }
+    ]
+    validate_payload("incident", payload)
+
+def test_invalid_mitre_technique():
+    payload = VALID_INCIDENT.copy()
+    payload["techniques"] = [
+        {
+            "technique_id": "T9999", # Invalid ID
+            "technique_name": "Fake",
+            "tactic_id": "TA0006",
+            "tactic_name": "Credential Access",
+            "confidence": "high",
+            "reason": "Fake.",
+            "evidence_event_ids": ["evt_1234567890abcdef1234567890abcdef"],
+            "validation_status": "approved"
+        }
+    ]
     with pytest.raises(ValidationError):
         validate_payload("incident", payload)
