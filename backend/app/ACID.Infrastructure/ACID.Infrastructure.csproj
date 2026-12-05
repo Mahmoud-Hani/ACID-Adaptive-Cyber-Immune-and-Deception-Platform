@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,8 +7,20 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ACID.Application\ACID.Application.csproj" />
-    <ProjectReference Include="..\ACID.Domain\ACID.Domain.csproj" />
+    <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ACID.Application\ACID.Application.csproj" />
+  </ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\..\..\contracts\v1\*.schema.json"
+			  Link="contracts\v1\%(Filename)%(Extension)"
+			  CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\contracts\v1\examples\**\*.json"
+			  Link="contracts\v1\examples\%(RecursiveDir)%(Filename)%(Extension)"
+			  CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
 </Project>
