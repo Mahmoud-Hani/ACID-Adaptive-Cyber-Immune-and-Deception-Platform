@@ -29,10 +29,10 @@ class EnrichRequest(BaseModel):
 
 class EnrichResponse(BaseModel):
     indicator: str
-    match: bool
+    match: Optional[bool] = None
     source: str
     tags: List[str]
-    confidence: float
+    confidence: Optional[float] = None
     fetched_at: str
     stale: bool
     error: Optional[str] = None
