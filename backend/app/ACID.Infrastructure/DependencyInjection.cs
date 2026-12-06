@@ -1,4 +1,5 @@
 ﻿using ACID.Application.Abstractions;
+using ACID.Infrastructure.Cti.Mock;
 using ACID.Infrastructure.Storage.Mock;
 using ACID.Infrastructure.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,9 @@ public static class DependencyInjection
         services.AddSingleton<IEventStorage, InMemoryEventStorage>();
         services.AddSingleton<IDetectionStorage, InMemoryDetectionStorage>();
         services.AddSingleton<IIncidentStorage, FixtureIncidentStorage>();
+
+        // Mock CTI client. In T10 this becomes an HTTP client for the CTI service.
+        services.AddSingleton<ICtiClient, FixtureCtiClient>();
 
         return services;
     }
