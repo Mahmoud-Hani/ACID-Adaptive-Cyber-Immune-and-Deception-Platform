@@ -5,3 +5,13 @@ obj/
 *.user
 .vs/
 TestResults/
+
+# Local launch profiles (ports come from appsettings.json)
+**/Properties/launchSettings.json
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
