@@ -15,4 +15,8 @@
 	  <ProjectReference Include="..\ACID.Infrastructure\ACID.Infrastructure.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Properties\" />
+	</ItemGroup>
+
 </Project>
