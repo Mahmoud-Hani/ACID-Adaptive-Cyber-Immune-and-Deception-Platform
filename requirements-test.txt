@@ -1,2 +1,14 @@
 pytest>=8.0
 jsonschema>=4.23.0
+
+# ------- AI --------
+catboost==1.2.10
+imbalanced-learn==0.14.2
+lightgbm==4.7.0
+matplotlib==3.11.2
+numpy==2.4.6
+pandas==3.1.2
+plotly==7.2.0
+scikit-learn==1.9.1
+seaborn==0.13.2
+xgboost==3.2.0

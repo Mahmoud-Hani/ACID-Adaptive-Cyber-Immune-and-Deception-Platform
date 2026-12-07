@@ -1,0 +1,75 @@
+{
+    "schema_version": "1.0",
+    "source_dataset": "CICIDS2017",
+    "source_column": "label",
+    "detection_type_definition": "detection_type equals acid_label",
+    "model_input_excluded_columns": [
+        "label",
+        "major_cat",
+        "sub_attack",
+        "binary_cat"
+    ],
+    "mappings": {
+        "benign": {
+            "source_column": "label",
+            "source_label": "benign",
+            "acid_label": "benign",
+            "detection_type": "benign",
+            "mitre_technique": null,
+            "technique_name": null,
+            "rationale": "Normal traffic."
+        },
+        "portscan": {
+            "source_column": "label",
+            "source_label": "portscan",
+            "acid_label": "port_scan",
+            "detection_type": "port_scan",
+            "mitre_technique": "T1046",
+            "technique_name": "Network Service Scanning",
+            "rationale": "The source label explicitly identifies port scanning."
+        },
+        "ssh-patator": {
+            "source_column": "label",
+            "source_label": "ssh-patator",
+            "acid_label": "ssh_bruteforce",
+            "detection_type": "ssh_bruteforce",
+            "mitre_technique": "T1110.001",
+            "technique_name": "Password Guessing",
+            "rationale": "The source label explicitly identifies SSH password guessing."
+        }
+    },
+    "excluded_source_labels": {
+        "dos hulk": "DoS label; excluded from the initial three-class experiment.",
+        "ddos": "DDoS label; excluded from the initial three-class experiment.",
+        "dos goldeneye": "DoS label; excluded from the initial three-class experiment.",
+        "ftp-patator": "FTP brute force, not SSH brute force.",
+        "dos slowloris": "DoS label; excluded from the initial three-class experiment.",
+        "dos slowhttptest": "DoS label; excluded from the initial three-class experiment.",
+        "bot": "Bot label; excluded from the initial three-class experiment.",
+        "web attack-brute force": "Web brute force, not SSH brute force.",
+        "web attack-xss": "Web attack label; excluded from the initial three-class experiment.",
+        "infiltration": "Infiltration label; excluded from the initial three-class experiment.",
+        "web attack-sql injection": "Web attack label; excluded from the initial three-class experiment.",
+        "heartbleed": "Heartbleed label; excluded from the initial three-class experiment."
+    },
+    "unknown_source_label_policy": {
+        "action": "reject",
+        "error_code": "UNKNOWN_SOURCE_LABEL",
+        "fallback": null
+    },
+    "excluded_source_label_policy": {
+        "action": "reject",
+        "error_code": "EXCLUDED_SOURCE_LABEL",
+        "fallback": null
+    },
+    "valid_mitre_techniques": {
+        "T1046": "Network Service Scanning",
+        "T1110.001": "Password Guessing"
+    },
+    "invalid_mitre_technique_policy": {
+        "action": "reject",
+        "error_code": "INVALID_MITRE_TECHNIQUE",
+        "fallback": null,
+        "example_rejected_id": "T9999"
+    }
+}

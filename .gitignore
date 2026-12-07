@@ -15,3 +15,14 @@ __pycache__/
 .pytest_cache/
 .venv/
 >>>>>>> origin/main
+
+# --- datasets (Term2) ---
+
+data/raw/
+data/processed/
+*.csv
+*.pcap
+*.pcapng
+*.parquet
+*.joblib
+*.pkl
