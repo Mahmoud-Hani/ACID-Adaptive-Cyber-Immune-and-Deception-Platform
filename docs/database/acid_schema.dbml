@@ -39,7 +39,8 @@ Table network_events {
   icmp_type tinyint [note: 'icmp only']
   icmp_code tinyint [note: 'icmp only']
   service varchar(32) [note: 'e.g. ssh']
-  sensor_id varchar(64) [not null, ref: > sensors.sensor_id, note: 'JSON field sensor comes from sensors.sensor_type']
+  connection_state varchar(8) [note: 'Zeek conn_state, e.g. S0 | REJ | SF; null for Suricata and ssh.log']
+  sensor_id varchar(64) [not null, ref: > sensors.sensor_id, note: 'zeek-01 | suricata-01; sensor type is in sensors.sensor_type']
   duration float [note: 'seconds, >= 0; null when not reported']
   source_packets bigint
   destination_packets bigint

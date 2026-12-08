@@ -11,7 +11,7 @@
   "icmp_type": null,
   "icmp_code": null,
   "service": null,
-  "sensor": "zeek",
+  "connection_state": "REJ",
   "sensor_id": "zeek-01",
   "duration": null,
   "source_packets": 1,
