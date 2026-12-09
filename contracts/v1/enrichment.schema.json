@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://acid.local/contracts/v1/enrichment.schema.json",
   "title": "ACID CTI Enrichment Response v1",
-  "description": "Response of the CTI service (POST /enrich), consumed by the Backend. Every field is always present. When error is not null, the match result is unknown and match/confidence are null.",
+  "description": "Response of the CTI service (POST /enrich), consumed by the Backend. Every field is always present. When error is not null, the match result is unknown and match/confidence are null. When match is false, confidence is null.",
   "type": "object",
   "required": [
     "indicator",
@@ -21,7 +21,7 @@
       "pattern": "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$"
     },
     "match": {
-      "type": [ "boolean", "null" ],
+      "type": ["boolean", "null"],
       "description": "true = indicator found, false = not found (not proof of benign), null = unknown (provider error)."
     },
     "source": {
@@ -32,18 +32,14 @@
     },
     "tags": {
       "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 64
-      },
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
       "uniqueItems": true
     },
     "confidence": {
-      "type": [ "number", "null" ],
+      "type": ["number", "null"],
       "minimum": 0,
       "maximum": 1,
-      "description": "Provider confidence in the match, 0 to 1. Null when unknown."
+      "description": "Provider confidence in the match, 0 to 1. Null when there is no match or the result is unknown."
     },
     "fetched_at": {
       "type": "string",
@@ -55,7 +51,7 @@
       "description": "True when the data may be outdated (cache past freshness threshold or provider unreachable)."
     },
     "error": {
-      "type": [ "string", "null" ],
+      "type": ["string", "null"],
       "maxLength": 500,
       "description": "Provider error message. Null on success."
     }
@@ -64,7 +60,7 @@
     {
       "if": {
         "properties": { "error": { "type": "string" } },
-        "required": [ "error" ]
+        "required": ["error"]
       },
       "then": {
         "properties": {
@@ -76,6 +72,17 @@
       "else": {
         "properties": {
           "match": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "match": { "const": false } },
+        "required": ["match"]
+      },
+      "then": {
+        "properties": {
+          "confidence": { "const": null }
         }
       }
     }
