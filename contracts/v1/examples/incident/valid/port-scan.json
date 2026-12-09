@@ -72,7 +72,7 @@
     "enrichment_id": "enr_aa11bb22cc33dd44ee55ff6600112233",
     "source": "offline-fixture",
     "tags": [],
-    "confidence": 0.0,
+    "confidence": null,
     "fetched_at": "2026-11-20T12:01:08Z"
   }
 }
