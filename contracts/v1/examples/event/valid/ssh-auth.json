@@ -11,7 +11,7 @@
   "icmp_type": null,
   "icmp_code": null,
   "service": "ssh",
-  "sensor": "zeek",
+  "connection_state": null,
   "sensor_id": "zeek-01",
   "duration": null,
   "source_packets": null,

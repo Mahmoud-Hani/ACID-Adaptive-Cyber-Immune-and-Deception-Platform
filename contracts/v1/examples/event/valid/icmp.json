@@ -11,7 +11,7 @@
   "icmp_type": 8,
   "icmp_code": 0,
   "service": null,
-  "sensor": "zeek",
+  "connection_state": "OTH",
   "sensor_id": "zeek-01",
   "duration": 0.001,
   "source_packets": 1,

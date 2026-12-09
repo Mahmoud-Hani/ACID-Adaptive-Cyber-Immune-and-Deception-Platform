@@ -14,7 +14,7 @@ public sealed record EventContract
     public required int? IcmpType { get; init; }
     public required int? IcmpCode { get; init; }
     public required string? Service { get; init; }
-    public required string Sensor { get; init; }
+    public required string? ConnectionState { get; init; }
     public required string SensorId { get; init; }
     public required double? Duration { get; init; }
     public required long? SourcePackets { get; init; }

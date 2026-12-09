@@ -17,7 +17,7 @@
     "icmp_type",
     "icmp_code",
     "service",
-    "sensor",
+    "connection_state",
     "sensor_id",
     "duration",
     "source_packets",
@@ -33,7 +33,7 @@
     "event_id": {
       "type": "string",
       "pattern": "^evt_[0-9a-f]{32}$",
-      "description": "Deterministic idempotency key: evt_ + first 32 hex chars of SHA-256 over sensor_id|timestamp|source_ip|source_port|destination_ip|destination_port|protocol|event_type. Null values are hashed as empty strings."
+      "description": "Deterministic idempotency key: evt_ + first 32 hex chars of SHA-256 over sensor_id|timestamp|event_type|source_ip|source_port|destination_ip|destination_port|protocol|icmp_type|icmp_code. Null values are hashed as empty strings."
     },
     "event_version": { "const": "1.0" },
     "timestamp": {
@@ -71,9 +71,10 @@
       "maxLength": 32,
       "description": "Application protocol detected by the sensor, e.g. ssh."
     },
-    "sensor": {
-      "type": "string",
-      "enum": [ "zeek", "suricata" ]
+    "connection_state": {
+      "type": [ "string", "null" ],
+      "enum": [ "S0", "S1", "SF", "REJ", "S2", "S3", "RSTO", "RSTR", "RSTOS0", "RSTRH", "SH", "SHR", "OTH", null ],
+      "description": "Zeek conn_state. Null for Suricata, ssh.log events, and unknown values."
     },
     "sensor_id": {
       "type": "string",
