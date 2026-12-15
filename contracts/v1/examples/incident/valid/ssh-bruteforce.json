@@ -17,7 +17,7 @@
     {
       "event_id": "evt_9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e",
       "raw_ref": "zeek://scan_02/ssh.log#line-101",
-      "pcap_reference": "pcap/scan_02.pcap"
+      "pcap_reference": "scan_02.pcap"
     }
   ],
   "timeline": [
