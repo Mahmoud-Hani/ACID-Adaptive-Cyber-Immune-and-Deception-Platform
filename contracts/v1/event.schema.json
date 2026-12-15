@@ -107,7 +107,9 @@
     },
     "pcap_reference": {
       "type": [ "string", "null" ],
-      "maxLength": 512
+      "pattern": "^[A-Za-z0-9_-]+\\.pcap$",
+      "maxLength": 128,
+      "description": "Logical PCAP name <dataset>.pcap, e.g. scan_01.pcap. Must match the dataset in raw_ref. Null when no PCAP exists."
     }
   },
   "allOf": [
