@@ -21,5 +21,5 @@
   "outcome": "failure",
   "username": "lab-user",
   "raw_ref": "zeek://scan_02/ssh.log#line-101",
-  "pcap_reference": "pcap/scan_02.pcap"
+  "pcap_reference": "scan_02.pcap"
 }
