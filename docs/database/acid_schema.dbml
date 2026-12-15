@@ -49,7 +49,7 @@ Table network_events {
   outcome varchar(16) [note: 'authentication_attempt only: success | failure']
   username varchar(64) [note: 'lab account only; no passwords stored']
   raw_ref varchar(512) [not null]
-  pcap_reference varchar(512) [note: 'path only; PCAP stays in file storage']
+  pcap_reference varchar(512) [note: 'logical name <dataset>.pcap, e.g. scan_01.pcap; file location is backend config']
   ingest_run_id uniqueidentifier [ref: > ingest_runs.ingest_run_id]
   created_at datetime2 [not null]
 }
