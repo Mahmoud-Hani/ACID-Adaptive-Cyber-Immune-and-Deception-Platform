@@ -1,0 +1,70 @@
+
+sequenceDiagram
+    autonumber
+
+    actor Attacker
+    participant Server as Target SSH Server
+    participant Monitor as Telemetry Collector
+    participant DE as Detection Engine
+    participant Mapper as ATT&CK Mapper
+    participant Backend
+    participant DB as Database
+    actor Analyst
+
+    Attacker->>Server: Attempt SSH Login
+    Server->>Server: Authenticate Credentials
+    Server-->>Monitor: Generate Failed Authentication Event
+
+    Monitor->>Monitor: Assign event_id to each event
+    Monitor->>DE: Send SSH Authentication Events
+
+    DE->>DE: Filter Failed Login Attempts
+    DE->>DE: Group Events by Source IP and Target
+    DE->>DE: Count Failed Attempts Within Time Window
+
+    alt SSH Brute Force Detection Condition Met
+
+        DE->>Mapper: Submit Detection (ssh_bruteforce)
+        Mapper->>Mapper: Analyze Available Evidence
+
+        alt Evidence Supports Password Guessing
+            Mapper->>Mapper: Select T1110.001 - Password Guessing
+        else Evidence Supports General Brute Force
+            Mapper->>Mapper: Select T1110 - Brute Force
+        end
+
+        Mapper->>Mapper: Collect evidence_event_ids
+        Mapper->>Mapper: Assign confidence and reason
+
+        Mapper->>Backend: Submit ATT&CK Mapping Object
+
+        Note over Mapper,Backend: detection_type = ssh_bruteforce<br/>tactic_id = TA0006<br/>tactic_name = Credential Access<br/>validation_status = pending_analyst_validation
+
+        Backend->>Backend: Validate mapping.schema.json
+
+        alt Schema Valid and Evidence Sufficient
+
+            Backend->>DB: Store Detection Mapping
+            Backend->>Backend: Create or Update Incident
+            Backend->>Backend: Aggregate into Incident.techniques
+            Backend->>DB: Save Incident
+
+            Backend-->>Analyst: Display SSH Brute Force Incident
+
+            opt Analyst Reviews Mapping
+                Analyst->>Backend: Approve or Reject Mapping
+                Backend->>DB: Update validation_status
+            end
+
+        else Insufficient Evidence
+
+            Note over Mapper,Backend: status = insufficient_evidence<br/>techniques = []
+
+            Mapper->>Backend: Submit Insufficient Evidence Result
+            Backend->>DB: Store Mapping Result
+
+        end
+
+    else Detection Condition Not Met
+        DE->>DE: No SSH Brute Force Alert
+    end

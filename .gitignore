@@ -1,3 +1,9 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
 
 # --- .NET (backend) ---
 bin/
@@ -5,3 +11,6 @@ obj/
 *.user
 .vs/
 TestResults/
+
+# Local launch profiles (ports come from appsettings.json)
+**/Properties/launchSettings.json

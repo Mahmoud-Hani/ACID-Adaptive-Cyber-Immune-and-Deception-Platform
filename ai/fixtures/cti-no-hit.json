@@ -3,7 +3,7 @@
     "match": false,
     "source": "offline-fixture",
     "tags": [],
-    "confidence": 0.0,
+    "confidence": null,
     "fetched_at": "2026-11-20T12:00:00Z",
     "stale": false,
     "error": null

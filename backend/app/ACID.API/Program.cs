@@ -1,14 +1,26 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using ACID.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // All ACID contracts (contracts/v1) use snake_case field names.
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+        options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+    });
+
 builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-});
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddInfrastructure();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 app.MapGet("/health", () => Results.Ok(new HealthResponse(
         Status: "ok",
@@ -16,6 +28,8 @@ app.MapGet("/health", () => Results.Ok(new HealthResponse(
         Version: ServiceInfo.Version,
         Timestamp: DateTime.UtcNow)))
     .WithName("GetHealth");
+
+app.MapControllers();
 
 app.Run();
 

@@ -10,7 +10,7 @@
   "icmp_type": null,
   "icmp_code": null,
   "service": null,
-  "sensor": "zeek",
+  "connection_state": null,
   "sensor_id": "zeek-01",
   "duration": null,
   "source_packets": 1,
@@ -20,5 +20,5 @@
   "outcome": null,
   "username": null,
   "raw_ref": "zeek://scan_01/conn.log#line-101",
-  "pcap_reference": "pcap/scan_01.pcap"
+  "pcap_reference": "scan_01.pcap"
 }

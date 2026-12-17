@@ -39,7 +39,8 @@ Table network_events {
   icmp_type tinyint [note: 'icmp only']
   icmp_code tinyint [note: 'icmp only']
   service varchar(32) [note: 'e.g. ssh']
-  sensor_id varchar(64) [not null, ref: > sensors.sensor_id, note: 'JSON field sensor comes from sensors.sensor_type']
+  connection_state varchar(8) [note: 'Zeek conn_state, e.g. S0 | REJ | SF; null for Suricata and ssh.log']
+  sensor_id varchar(64) [not null, ref: > sensors.sensor_id, note: 'zeek-01 | suricata-01; sensor type is in sensors.sensor_type']
   duration float [note: 'seconds, >= 0; null when not reported']
   source_packets bigint
   destination_packets bigint
@@ -48,7 +49,7 @@ Table network_events {
   outcome varchar(16) [note: 'authentication_attempt only: success | failure']
   username varchar(64) [note: 'lab account only; no passwords stored']
   raw_ref varchar(512) [not null]
-  pcap_reference varchar(512) [note: 'path only; PCAP stays in file storage']
+  pcap_reference varchar(512) [note: 'logical name <dataset>.pcap, e.g. scan_01.pcap; file location is backend config']
   ingest_run_id uniqueidentifier [ref: > ingest_runs.ingest_run_id]
   created_at datetime2 [not null]
 }
