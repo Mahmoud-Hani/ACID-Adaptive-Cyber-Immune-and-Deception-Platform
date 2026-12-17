@@ -20,6 +20,7 @@
   "destination_bytes": 40,
   "outcome": null,
   "username": null,
+  "auth_attempts": null,
   "raw_ref": "zeek://scan_01/conn.log#line-101",
   "pcap_reference": "scan_01.pcap"
 }

@@ -20,6 +20,7 @@
   "destination_bytes": null,
   "outcome": "failure",
   "username": "lab-user",
+  "auth_attempts": 3,
   "raw_ref": "zeek://scan_02/ssh.log#line-101",
   "pcap_reference": "scan_02.pcap"
 }
