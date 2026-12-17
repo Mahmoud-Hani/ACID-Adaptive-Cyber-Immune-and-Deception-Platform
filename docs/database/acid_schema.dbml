@@ -48,6 +48,7 @@ Table network_events {
   destination_bytes bigint
   outcome varchar(16) [note: 'authentication_attempt only: success | failure']
   username varchar(64) [note: 'lab account only; no passwords stored']
+  auth_attempts int [note: 'authentication_attempt only: Zeek ssh.log auth_attempts, >= 1; null when not reported']
   raw_ref varchar(512) [not null]
   pcap_reference varchar(512) [note: 'logical name <dataset>.pcap, e.g. scan_01.pcap; file location is backend config']
   ingest_run_id uniqueidentifier [ref: > ingest_runs.ingest_run_id]

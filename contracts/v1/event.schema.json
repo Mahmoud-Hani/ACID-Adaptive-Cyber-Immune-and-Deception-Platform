@@ -26,6 +26,7 @@
     "destination_bytes",
     "outcome",
     "username",
+    "auth_attempts",
     "raw_ref",
     "pcap_reference"
   ],
@@ -99,6 +100,11 @@
       "maxLength": 64,
       "description": "Lab account name only. Passwords are never part of this contract."
     },
+    "auth_attempts": {
+      "type": [ "integer", "null" ],
+      "minimum": 1,
+      "description": "Zeek ssh.log auth_attempts: authentication attempts inside one SSH connection. authentication_attempt only; null when Zeek does not report it (detectors then count 1). Always null for network_connection."
+    },
     "raw_ref": {
       "type": "string",
       "pattern": "^(zeek|suricata)://[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+#line-\\d+$",
@@ -126,7 +132,8 @@
       "else": {
         "properties": {
           "outcome": { "const": null },
-          "username": { "const": null }
+          "username": { "const": null },
+          "auth_attempts": { "const": null }
         }
       }
     },

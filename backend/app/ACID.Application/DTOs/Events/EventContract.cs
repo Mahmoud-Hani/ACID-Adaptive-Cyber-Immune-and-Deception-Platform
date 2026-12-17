@@ -23,6 +23,7 @@ public sealed record EventContract
     public required long? DestinationBytes { get; init; }
     public required string? Outcome { get; init; }
     public required string? Username { get; init; }
+    public required int? AuthAttempts { get; init; }
     public required string RawRef { get; init; }
     public required string? PcapReference { get; init; }
 }
